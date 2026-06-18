@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UniBuddy – Digitaler Uni-Assistent</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: #F7F7F5; color: #111;
+  font-family: 'Geist', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+
+@keyframes marquee { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+.marquee-track { display:flex; animation: marquee 36s linear infinite; }
+.marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+
+@keyframes slideIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.slide-in { animation: slideIn 0.25s ease forwards; }
+
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.fade-in { animation: fadeIn 0.2s ease forwards; }
+
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.typing-dot { animation: pulse-dot 1.2s infinite; display:inline-block; width:6px; height:6px;
+              background:#6B6B6B; border-radius:50%; margin:0 2px; }
+.typing-dot:nth-child(2){animation-delay:0.2s}
+.typing-dot:nth-child(3){animation-delay:0.4s}
+
+/* ── Hero entrance ── */
+@keyframes heroFadeUp {
+  from { opacity:0; transform:translateY(32px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.hero-enter { opacity:0; animation: heroFadeUp 0.7s cubic-bezier(0.22,1,0.36,1) forwards; }
+.hero-enter-1 { animation-delay:0.05s; }
+.hero-enter-2 { animation-delay:0.18s; }
+.hero-enter-3 { animation-delay:0.30s; }
+.hero-enter-4 { animation-delay:0.42s; }
+.hero-enter-5 { animation-delay:0.54s; }
+.hero-panel-enter { opacity:0; animation: heroFadeUp 0.8s cubic-bezier(0.22,1,0.36,1) 0.25s forwards; }
+
+/* ── Floating orbs ── */
+@keyframes floatA { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-18px) scale(1.04)} }
+@keyframes floatB { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(14px) scale(0.97)} }
+@keyframes floatC { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-10px) rotate(6deg)} }
+.orb-float-a { animation: floatA 7s ease-in-out infinite; }
+.orb-float-b { animation: floatB 9s ease-in-out infinite; }
+.orb-float-c { animation: floatC 11s ease-in-out infinite; }
+
+/* ── Scroll reveal ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.65s cubic-bezier(0.22,1,0.36,1),
+              transform 0.65s cubic-bezier(0.22,1,0.36,1);
+}
+.reveal.visible { opacity:1; transform:translateY(0); }
+.reveal-delay-1 { transition-delay: 0.08s; }
+.reveal-delay-2 { transition-delay: 0.16s; }
+.reveal-delay-3 { transition-delay: 0.24s; }
+.reveal-delay-4 { transition-delay: 0.32s; }
+
+/* ── Stagger cards ── */
+.stagger-card {
+  opacity:0; transform:translateY(20px);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22,1,0.36,1);
+}
+.stagger-card.visible { opacity:1; transform:translateY(0); }
+
+/* ── Section pill slide ── */
+@keyframes pillSlide { from{opacity:0;transform:translateX(-12px)} to{opacity:1;transform:translateX(0)} }
+.pill-reveal { opacity:0; }
+.pill-reveal.visible { animation: pillSlide 0.4s ease forwards; }
+
+/* ── Number counter glow ── */
+@keyframes countGlow {
+  0%   { color:#111; }
+  40%  { color:#4F46E5; }
+  100% { color:#111; }
+}
+.count-up { display:inline-block; }
+.count-up.counting { animation: countGlow 0.8s ease; }
+
+/* ── Progress bar animate ── */
+.progress-fill { width:0 !important; transition: width 1.2s cubic-bezier(0.22,1,0.36,1); }
+.progress-fill.animate { width:var(--target-w) !important; }
+
+/* ── Notification slide in ── */
+@keyframes notifEnter { from{opacity:0;transform:translateX(-20px)} to{opacity:1;transform:translateX(0)} }
+.notif-card { animation: notifEnter 0.4s ease both; }
+.notif-card:nth-child(1){animation-delay:0.05s}
+.notif-card:nth-child(2){animation-delay:0.12s}
+.notif-card:nth-child(3){animation-delay:0.20s}
+.notif-card:nth-child(4){animation-delay:0.28s}
+
+
+/* ── Nav pills ── */
+.nav-pill {
+  font-size:13px; font-weight:500; color:#6B6B6B; text-decoration:none;
+  padding:6px 14px; border-radius:9999px; transition:all 0.18s; white-space:nowrap;
+  letter-spacing:-0.01em;
+}
+.nav-pill:hover { color:#111; background:rgba(0,0,0,0.05); }
+.nav-pill.active { background:#111; color:#fff; font-weight:600; }
+
+/* keep nav-link for any legacy refs */
+.nav-link { font-size:14px; font-weight:500; color:#6B6B6B; text-decoration:none; }
+.btn-primary { position:relative; overflow:hidden; }
+.btn-primary::after {
+  content:''; position:absolute; inset:0;
+  background:rgba(255,255,255,0.15); border-radius:inherit;
+  opacity:0; transition:opacity 0.15s;
+}
+.btn-primary:active::after { opacity:1; }
+
+/* ── Card shimmer on hover ── */
+.card-lift::before {
+  content:''; position:absolute; inset:0; border-radius:inherit;
+  background:linear-gradient(135deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0.6) 50%,rgba(255,255,255,0) 100%);
+  opacity:0; transition:opacity 0.3s; pointer-events:none; z-index:1;
+}
+.card-lift:hover::before { opacity:1; }
+
+.orb-blue   { background: radial-gradient(circle, #818CF8 0%, transparent 70%); }
+.orb-violet { background: radial-gradient(circle, #A78BFA 0%, transparent 70%); }
+.orb-sky    { background: radial-gradient(circle, #38BDF8 0%, transparent 70%); }
+
+.card-lift { transition: box-shadow 0.2s, transform 0.2s; }
+.card-lift:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.08); transform: translateY(-2px); }
+
+.pill {
+  display:inline-flex; align-items:center; gap:6px;
+  background:#EFEFEC; border:1px solid #E7E7E4;
+  border-radius:9999px; padding:4px 14px;
+  font-size:12px; font-weight:600; letter-spacing:0.06em;
+  color:#444; text-transform:uppercase;
+}
+.pill-accent { background:#EEF2FF; border-color:#C7D2FE; color:#4338CA; }
+
+.bubble-bot  { background:#fff; border:1px solid #E7E7E4; border-radius:1rem 1rem 1rem 0.25rem; }
+.bubble-user { background:#111; color:#fff; border-radius:1rem 1rem 0.25rem 1rem; }
+
+.fchip {
+  padding:6px 15px; border-radius:9999px; font-size:13px; font-weight:500;
+  border:1px solid #E7E7E4; background:#fff; color:#444;
+  cursor:pointer; transition:all 0.15s; user-select:none;
+}
+.fchip.on { background:#111; color:#fff; border-color:#111; }
+.fchip:hover:not(.on) { border-color:#aaa; }
+
+.section-gap { margin-bottom:160px; }
+.notif-new  { border-left:3px solid #6366F1; }
+.notif-warn { border-left:3px solid #F59E0B; }
+.notif-info { border-left:3px solid #10B981; }
+.notif-soft { border-left:3px solid #E7E7E4; }
+
+.notif-card { transition: opacity 0.3s, transform 0.3s; }
+.notif-card.dismissed { opacity:0; transform:translateX(40px); pointer-events:none; }
+
+.hero-tab { padding:7px 18px; border-radius:9999px; font-size:13px; font-weight:600;
+            cursor:pointer; transition:all 0.15s; color:#6B6B6B; }
+.hero-tab.active { background:#111; color:#fff; }
+.hero-tab:hover:not(.active) { color:#111; }
+
+
+input[type=text], textarea {
+  background:#F3F2EF; border:1px solid #E7E7E4; border-radius:9999px;
+  padding:10px 18px; font-size:14px; font-family:inherit; outline:none;
+  color:#111; width:100%;
+}
+input[type=text]:focus, textarea:focus { border-color:#A5B4FC; box-shadow:0 0 0 3px rgba(165,180,252,0.15); }
+textarea { border-radius:14px; resize:none; }
+
+select {
+  background:#F3F2EF; border:1px solid #E7E7E4; border-radius:10px;
+  padding:9px 14px; font-size:14px; font-family:inherit; outline:none; color:#111; width:100%;
+}
+select:focus { border-color:#A5B4FC; }
+
+.btn-primary {
+  background:#111; color:#fff; border:none; border-radius:9999px;
+  padding:11px 24px; font-size:14px; font-weight:600; cursor:pointer;
+  font-family:inherit; transition:opacity 0.15s, transform 0.1s;
+}
+.btn-primary:hover { opacity:0.88; }
+.btn-primary:active { transform:scale(0.97); }
+
+.btn-outline {
+  background:#fff; color:#111; border:1px solid #E7E7E4; border-radius:9999px;
+  padding:11px 24px; font-size:14px; font-weight:600; cursor:pointer;
+  font-family:inherit; transition:border-color 0.15s, background 0.15s;
+}
+.btn-outline:hover { border-color:#aaa; background:#F7F7F5; }
+
+.toast {
+  position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(80px);
+  background:#111; color:#fff; border-radius:9999px; padding:12px 24px;
+  font-size:14px; font-weight:600; z-index:999;
+  transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1); white-space:nowrap;
+  box-shadow:0 8px 32px rgba(0,0,0,0.18);
+}
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+.progress-bar { height:5px; background:#E7E7E4; border-radius:9999px; overflow:hidden; }
+.progress-fill { height:100%; border-radius:9999px; transition:width 1s ease; }
+
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.35); z-index:200;
+  display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.2s;
+  backdrop-filter:blur(4px);
+}
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal-box {
+  background:#fff; border-radius:24px; padding:32px;
+  max-width:440px; width:90%; border:1px solid #E7E7E4;
+  transform:scale(0.95); transition:transform 0.2s;
+  box-shadow:0 24px 64px rgba(0,0,0,0.12);
+}
+.modal-overlay.open .modal-box { transform:scale(1); }
+
+::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#D1D5DB;border-radius:3px}
+
+/* ── Lumi robot ── */
+@keyframes lumiBlink {
+  0%,92%,100% { transform: scaleY(1); }
+  95%         { transform: scaleY(0.1); }
+}
+@keyframes lumiGlow {
+  0%,100% { opacity:1; filter:drop-shadow(0 0 3px #FDE68A); }
+  50%     { opacity:0.7; filter:drop-shadow(0 0 7px #F59E0B); }
+}
+#lumiEyeL, #lumiEyeR { animation: lumiBlink 4s infinite; transform-origin: center; }
+#lumiEyeR { animation-delay: 0.08s; }
+#lumiAvatar { transition: transform 0.15s ease; }
+@keyframes lumiFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+#lumiAvatar { animation: lumiFloat 3s ease-in-out infinite; }
+
+@keyframes spinSlow { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+.chat-messages { max-height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:14px; }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- JOIN MODAL -->
+<div class="modal-overlay" id="joinModal">
+  <div class="modal-box">
+    <div style="font-size:22px;margin-bottom:4px;">🌐</div>
+    <h3 style="font-size:20px;font-weight:700;letter-spacing:-0.02em;margin-bottom:8px;">Gruppe beitreten</h3>
+    <p style="font-size:14px;color:#6B6B6B;margin-bottom:20px;line-height:1.6;">
+      Du trittst der Gruppe <strong>Internationale Informatik Studierende</strong> bei. Stelle dich kurz vor!
+    </p>
+    <textarea rows="3" placeholder="Hallo, ich bin Omar und studiere im 1. Semester..." id="joinMsg" style="margin-bottom:16px;"></textarea>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-primary" style="flex:1;" onclick="confirmJoin()">Jetzt beitreten</button>
+      <button class="btn-outline" onclick="closeModal('joinModal')">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- SAVE MODAL -->
+<div class="modal-overlay" id="saveModal">
+  <div class="modal-box" style="text-align:center;">
+    <div style="font-size:36px;margin-bottom:12px;">✅</div>
+    <h3 style="font-size:20px;font-weight:700;letter-spacing:-0.02em;margin-bottom:8px;">Gespeichert!</h3>
+    <p style="font-size:14px;color:#6B6B6B;margin-bottom:24px;line-height:1.6;">
+      Dein Profil wurde erfolgreich aktualisiert. UniBuddy passt deine Inhalte jetzt an.
+    </p>
+    <button class="btn-primary" style="width:100%;" onclick="closeModal('saveModal')">Weiter</button>
+  </div>
+</div>
+
+<!-- ══════════ NAV ══════════ -->
+<nav id="topnav" style="position:fixed;top:0;left:0;right:0;z-index:50;
+     background:rgba(247,247,245,0.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+     border-bottom:1px solid rgba(0,0,0,0.06);">
+  <div style="max-width:1200px;margin:0 auto;padding:0 28px;
+              display:flex;justify-content:space-between;align-items:center;height:64px;">
+
+    <!-- ── LOGO ── -->
+    <a href="#top" style="text-decoration:none;display:flex;align-items:center;gap:10px;flex-shrink:0;">
+      <!-- SVG wordmark icon -->
+      <div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4F46E5 0%,#7C3AED 100%);
+                  display:flex;align-items:center;justify-content:center;
+                  box-shadow:0 2px 8px rgba(79,70,229,0.35);">
+        <svg viewBox="0 0 24 24" fill="none" style="width:18px;height:18px;">
+          <!-- Graduation cap shape -->
+          <path d="M12 3L22 8L12 13L2 8L12 3Z" fill="white" opacity="0.95"/>
+          <path d="M7 10.5V15.5C7 15.5 9 17.5 12 17.5C15 17.5 17 15.5 17 15.5V10.5" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.8"/>
+          <line x1="22" y1="8" x2="22" y2="14" stroke="white" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+          <circle cx="22" cy="14.5" r="1.5" fill="white" opacity="0.7"/>
+        </svg>
+      </div>
+      <div style="display:flex;flex-direction:column;line-height:1;">
+        <span style="font-size:16px;font-weight:700;letter-spacing:-0.04em;color:#111;">UniBuddy</span>
+        <span style="font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#999;margin-top:1px;">KI-Assistent</span>
+      </div>
+    </a>
+
+    <!-- ── NAV LINKS (pill group) ── -->
+    <div style="display:flex;align-items:center;background:#F0EFEC;border:1px solid #E7E7E4;
+                border-radius:9999px;padding:5px 6px;gap:2px;">
+      <a href="#warum"    class="nav-pill" onclick="setNavActive(this)">Warum UniBuddy</a>
+      <a href="#chat"     class="nav-pill" onclick="setNavActive(this)">Lumi Chat</a>
+      <a href="#updates"  class="nav-pill" onclick="setNavActive(this)">Updates</a>
+      <a href="#community" class="nav-pill" onclick="setNavActive(this)">Community</a>
+      <a href="#studium"  class="nav-pill" onclick="setNavActive(this)">Studium</a>
+      <a href="#profil"   class="nav-pill" onclick="setNavActive(this)">Profil</a>
+    </div>
+
+  </div>
+</nav>
+
+<main style="padding-top:68px;" id="top">
+
+<!-- ══════════ HERO ══════════ -->
+<div id="heroBg" style="position:relative;overflow:hidden;background:#F7F7F5;">
+
+  <!-- Animated canvas background -->
+  <canvas id="heroCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;"></canvas>
+
+  <!-- Animated gradient mesh orbs -->
+  <div id="meshOrb1" style="position:absolute;width:600px;height:600px;border-radius:50%;top:-200px;left:-150px;opacity:0.22;filter:blur(90px);background:radial-gradient(circle,#818CF8 0%,transparent 70%);pointer-events:none;z-index:0;"></div>
+  <div id="meshOrb2" style="position:absolute;width:500px;height:500px;border-radius:50%;top:-100px;right:-100px;opacity:0.18;filter:blur(80px);background:radial-gradient(circle,#38BDF8 0%,transparent 70%);pointer-events:none;z-index:0;"></div>
+  <div id="meshOrb3" style="position:absolute;width:400px;height:400px;border-radius:50%;bottom:-120px;left:30%;opacity:0.14;filter:blur(70px);background:radial-gradient(circle,#A78BFA 0%,transparent 70%);pointer-events:none;z-index:0;"></div>
+  <div id="meshOrb4" style="position:absolute;width:350px;height:350px;border-radius:50%;bottom:-80px;right:10%;opacity:0.13;filter:blur(60px);background:radial-gradient(circle,#34D399 0%,transparent 70%);pointer-events:none;z-index:0;"></div>
+
+  <!-- Subtle grid overlay -->
+  <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(0,0,0,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,0.03) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;"></div>
+
+  <!-- Glowing ring accent -->
+  <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:900px;height:900px;border-radius:50%;border:1px solid rgba(99,102,241,0.08);pointer-events:none;z-index:0;"></div>
+  <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:680px;height:680px;border-radius:50%;border:1px solid rgba(99,102,241,0.06);pointer-events:none;z-index:0;"></div>
+
+  <section style="max-width:1200px;margin:0 auto;padding:100px 32px 120px;position:relative;z-index:1;">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start;">
+    <div style="display:flex;flex-direction:column;gap:28px;">
+      <span class="pill hero-enter hero-enter-1">KI-Assistent für Studierende</span>
+      <h1 class="hero-enter hero-enter-2" style="font-size:clamp(48px,6vw,80px);font-weight:700;line-height:1.05;letter-spacing:-0.04em;color:#111;">
+        Dein Studium.<br>Smarter.
+      </h1>
+      <p class="hero-enter hero-enter-3" style="font-size:18px;line-height:1.65;color:#6B6B6B;max-width:420px;letter-spacing:-0.01em;">
+        UniBuddy kombiniert KI-Chat, Fristen-Alerts, Community und Studienplanung — alles in einer App für Erstsemester und internationale Studierende.
+      </p>
+      <div class="hero-enter hero-enter-4" style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn-primary" style="padding:13px 30px;font-size:15px;" onclick="scrollToSection('chat')">Kostenlos starten</button>
+        <button class="btn-outline" style="padding:13px 30px;font-size:15px;" onclick="scrollToSection('chat')">Demo ansehen</button>
+      </div>
+      <div class="hero-enter hero-enter-5" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;">
+        <span style="display:inline-flex;align-items:center;gap:7px;background:rgba(243,242,239,0.85);backdrop-filter:blur(8px);border:1px solid #E7E7E4;border-radius:9999px;padding:7px 14px;font-size:12px;font-weight:600;color:#444;">
+          📘 Trainiert auf offiziellen Modulhandbüchern
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:7px;background:rgba(243,242,239,0.85);backdrop-filter:blur(8px);border:1px solid #E7E7E4;border-radius:9999px;padding:7px 14px;font-size:12px;font-weight:600;color:#444;">
+          🔔 Echtzeit-Fristen-Alerts
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:7px;background:rgba(238,242,255,0.9);backdrop-filter:blur(8px);border:1px solid #C7D2FE;border-radius:9999px;padding:7px 14px;font-size:12px;font-weight:600;color:#4338CA;">
+          🏫 Hochschul-spezifisch
+        </span>
+      </div>
+    </div>
+
+    <!-- Hero panel -->
+    <div class="hero-panel-enter" style="background:#F3F2EF;border:1px solid #E7E7E4;border-radius:24px;padding:24px;position:relative;overflow:hidden;min-height:360px;">
+      <div class="orb-violet orb-float-a" style="position:absolute;width:260px;height:260px;border-radius:50%;top:-60px;right:-60px;opacity:0.35;filter:blur(60px);"></div>
+      <div class="orb-sky orb-float-b"    style="position:absolute;width:200px;height:200px;border-radius:50%;bottom:-40px;left:20px;opacity:0.3;filter:blur(50px);"></div>
+
+      <!-- Tabs -->
+      <div style="display:flex;background:#fff;border:1px solid #E7E7E4;border-radius:9999px;padding:4px;gap:2px;width:fit-content;margin-bottom:20px;position:relative;z-index:2;" id="heroTabs">
+        <span class="hero-tab active" onclick="switchHeroTab(this,'heroChat')">KI-Chat</span>
+        <span class="hero-tab"        onclick="switchHeroTab(this,'heroUpdates')">Updates</span>
+        <span class="hero-tab"        onclick="switchHeroTab(this,'heroCommunity')">Community</span>
+      </div>
+
+      <!-- Tab: Chat -->
+      <div id="heroChat" style="position:relative;z-index:2;">
+        <div style="display:flex;flex-direction:column;gap:12px;" id="heroChatMsgs">
+          <div style="display:flex;gap:10px;align-items:flex-end;">
+            <div style="width:30px;height:30px;border-radius:50%;background:#EEF2FF;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">🎓</div>
+            <div class="bubble-bot" style="padding:10px 14px;font-size:13px;color:#111;">Hallo! Ich bin <strong>Lumi</strong> 🤖 — wie kann ich helfen?</div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-direction:row-reverse;">
+            <div style="width:30px;height:30px;border-radius:50%;background:#F3F2EF;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">🧑</div>
+            <div class="bubble-user" style="padding:10px 14px;font-size:13px;">Wann endet die Klausuranmeldung?</div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-end;">
+            <div style="width:30px;height:30px;border-radius:50%;background:#EEF2FF;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">🎓</div>
+            <div class="bubble-bot" style="padding:10px 14px;font-size:13px;color:#111;">Die Anmeldung endet am <strong>15.06.</strong> — melde dich über HIS an. 📋</div>
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:8px;position:relative;z-index:2;">
+          <input type="text" id="heroInput" placeholder="Frage stellen..." style="border-radius:9999px;" onkeydown="if(event.key==='Enter')sendHeroChat()">
+          <button class="btn-primary" style="padding:10px 18px;white-space:nowrap;" onclick="sendHeroChat()">→</button>
+        </div>
+      </div>
+
+      <!-- Tab: Updates -->
+      <div id="heroUpdates" style="display:none;position:relative;z-index:2;">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="background:#fff;border:1px solid #E7E7E4;border-radius:12px;padding:12px 14px;border-left:3px solid #6366F1;">
+            <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:2px;">🔔 Klausuranmeldung geöffnet</div>
+            <div style="font-size:12px;color:#6B6B6B;">Jetzt über HIS anmelden</div>
+          </div>
+          <div style="background:#fff;border:1px solid #E7E7E4;border-radius:12px;padding:12px 14px;border-left:3px solid #F59E0B;">
+            <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:2px;">⏰ Endet in 3 Tagen</div>
+            <div style="font-size:12px;color:#6B6B6B;">Nicht vergessen — Frist läuft ab!</div>
+          </div>
+          <div style="background:#fff;border:1px solid #E7E7E4;border-radius:12px;padding:12px 14px;border-left:3px solid #10B981;">
+            <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:2px;">🎓 Neues Event verfügbar</div>
+            <div style="font-size:12px;color:#6B6B6B;">Informatik Erstsemester – 10.06.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Community -->
+      <div id="heroCommunity" style="display:none;position:relative;z-index:2;">
+        <div style="background:#fff;border:1px solid #E7E7E4;border-radius:16px;padding:16px;">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+            <div style="width:40px;height:40px;border-radius:10px;background:#EEF2FF;display:flex;align-items:center;justify-content:center;font-size:20px;">🌐</div>
+            <div><div style="font-size:14px;font-weight:700;">Internationale Informatik Studierende</div>
+            <div style="font-size:12px;color:#6B6B6B;">👥 120 Mitglieder</div></div>
+          </div>
+          <p style="font-size:13px;color:#6B6B6B;margin-bottom:12px;line-height:1.5;">Lernpartner finden, Fragen stellen, Kontakte knüpfen.</p>
+          <button class="btn-primary" style="width:100%;padding:9px;" onclick="openModal('joinModal')">Gruppe beitreten →</button>
+        </div>
+      </div>
+
+      <div style="position:absolute;bottom:16px;right:16px;z-index:2;
+                  background:rgba(255,255,255,0.88);backdrop-filter:blur(8px);
+                  border:1px solid #E7E7E4;border-radius:9999px;
+                  padding:5px 13px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;">
+        <span style="width:7px;height:7px;border-radius:50%;background:#10B981;"></span>KI aktiv
+      </div>
+    </div>
+  </div>
+  </section>
+
+  <!-- Fade bottom to white -->
+  <div style="position:absolute;bottom:0;left:0;right:0;height:80px;background:linear-gradient(to bottom,transparent,#F7F7F5);pointer-events:none;z-index:1;"></div>
+</div><!-- /heroBg -->
+
+<!-- ══════════ MARQUEE ══════════ -->
+<div style="text-align:center;margin-bottom:12px;">
+  <span style="font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#999;">Für Studierende an Hochschulen in ganz Deutschland</span>
+</div>
+<section style="overflow:hidden;margin-bottom:140px;padding:12px 0;" class="marquee-wrap">
+  <div class="marquee-track" style="gap:56px;">
+    <div style="display:flex;align-items:center;gap:56px;">
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">TU Berlin</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">LMU München</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">Uni Hamburg</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">RWTH Aachen</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">FU Berlin</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">Uni Frankfurt</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">KIT Karlsruhe</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:56px;" aria-hidden="true">
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">TU Berlin</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">LMU München</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">Uni Hamburg</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">RWTH Aachen</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">FU Berlin</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">Uni Frankfurt</span>
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.03em;color:rgba(0,0,0,0.12);">KIT Karlsruhe</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 4 CARDS ══════════ -->
+<section style="max-width:1200px;margin:0 auto;padding:0 32px;" class="section-gap">
+  <div style="text-align:center;margin-bottom:64px;">
+    <span class="pill" style="margin-bottom:16px;display:inline-block;">Alle Funktionen</span>
+    <h2 style="font-size:clamp(36px,5vw,56px);font-weight:700;letter-spacing:-0.03em;line-height:1.1;color:#111;">Alles, was du im Studium brauchst</h2>
+    <p style="font-size:17px;color:#6B6B6B;margin-top:16px;max-width:500px;margin-left:auto;margin-right:auto;line-height:1.6;">Von KI-Antworten bis zu Community-Gruppen — dein zentraler Anlaufpunkt.</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:20px;">
+    <div class="card-lift stagger-card" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:20px;padding:28px;min-height:180px;position:relative;overflow:hidden;cursor:pointer;" onclick="scrollToSection('chat')">
+      <div class="orb-violet" style="position:absolute;width:200px;height:200px;border-radius:50%;top:-80px;right:-60px;opacity:0.18;filter:blur(50px);"></div>
+      <div style="font-size:28px;margin-bottom:14px;">💬</div>
+      <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#111;margin-bottom:8px;">Chat starten</div>
+      <p style="font-size:14px;color:#6B6B6B;line-height:1.55;">Frage UniBuddy alles rund um dein Studium — sofort auf Deutsch oder Englisch.</p>
+      <div style="margin-top:16px;font-size:13px;font-weight:600;color:#4F46E5;">Chat öffnen →</div>
+    </div>
+    <div class="card-lift stagger-card reveal-delay-1" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:20px;padding:28px;min-height:180px;position:relative;overflow:hidden;cursor:pointer;" onclick="scrollToSection('updates')">
+      <div class="orb-sky" style="position:absolute;width:200px;height:200px;border-radius:50%;top:-80px;right:-60px;opacity:0.18;filter:blur(50px);"></div>
+      <div style="font-size:28px;margin-bottom:14px;">📰</div>
+      <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#111;margin-bottom:8px;">Meine Uni-News</div>
+      <p style="font-size:14px;color:#6B6B6B;line-height:1.55;">Alle wichtigen Informationen, Fristen und Ankündigungen an einem Ort.</p>
+      <div style="margin-top:16px;font-size:13px;font-weight:600;color:#4F46E5;">Updates ansehen →</div>
+    </div>
+    <div class="card-lift stagger-card reveal-delay-2" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:20px;padding:28px;min-height:180px;position:relative;overflow:hidden;cursor:pointer;" onclick="scrollToSection('community')">
+      <div style="position:absolute;width:200px;height:200px;border-radius:50%;top:-80px;right:-60px;opacity:0.18;filter:blur(50px);background:radial-gradient(circle,#34D399 0%,transparent 70%);"></div>
+      <div style="font-size:28px;margin-bottom:14px;">👥</div>
+      <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#111;margin-bottom:8px;">Community finden</div>
+      <p style="font-size:14px;color:#6B6B6B;line-height:1.55;">Finde Kommilitonen nach Studiengang, Sprache und Interessen.</p>
+      <div style="margin-top:16px;font-size:13px;font-weight:600;color:#4F46E5;">Gruppen entdecken →</div>
+    </div>
+    <div class="card-lift stagger-card reveal-delay-3" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:20px;padding:28px;min-height:180px;position:relative;overflow:hidden;cursor:pointer;" onclick="scrollToSection('studium')">
+      <div style="position:absolute;width:200px;height:200px;border-radius:50%;top:-80px;right:-60px;opacity:0.18;filter:blur(50px);background:radial-gradient(circle,#FB923C 0%,transparent 70%);"></div>
+      <div style="font-size:28px;margin-bottom:14px;">📅</div>
+      <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#111;margin-bottom:8px;">Mein Kalender</div>
+      <p style="font-size:14px;color:#6B6B6B;line-height:1.55;">Prüfungen, Fristen und Semestertermine — mit Erinnerungen vor jeder Deadline.</p>
+      <div style="margin-top:16px;font-size:13px;font-weight:600;color:#4F46E5;">Kalender öffnen →</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ WHY UNIBUDDY ══════════ -->
+<section id="warum" style="max-width:1200px;margin:0 auto;padding:0 32px;" class="section-gap">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:48px;">
+    <span class="pill reveal pill-reveal">Warum UniBuddy</span>
+    <div style="height:1px;flex:1;background:#E7E7E4;"></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+    <!-- BIG LEFT: Trained on real data -->
+    <div class="card-lift reveal" style="background:#111;border-radius:24px;padding:40px;position:relative;overflow:hidden;min-height:340px;display:flex;flex-direction:column;justify-content:flex-end;grid-row:span 2;">
+      <div class="orb-violet orb-float-a" style="position:absolute;width:320px;height:320px;border-radius:50%;top:-80px;right:-80px;opacity:0.25;filter:blur(70px);"></div>
+      <div class="orb-sky orb-float-b"    style="position:absolute;width:240px;height:240px;border-radius:50%;bottom:-60px;left:-40px;opacity:0.18;filter:blur(60px);"></div>
+      <div style="position:relative;z-index:2;">
+        <div style="font-size:32px;margin-bottom:16px;">📘</div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:rgba(255,255,255,0.4);margin-bottom:10px;">Unser Kern</div>
+        <h3 style="font-size:26px;font-weight:700;letter-spacing:-0.03em;color:#fff;line-height:1.2;margin-bottom:16px;">Trainiert auf echten Modulhandbüchern</h3>
+        <p style="font-size:15px;color:rgba(255,255,255,0.65);line-height:1.7;">
+          UniBuddy ist kein generischer Chatbot. Unser KI-Modell wurde direkt mit den offiziellen <strong style="color:rgba(255,255,255,0.9);">Modulhandbüchern, Prüfungsordnungen und Studienführern</strong> jeder unterstützten Hochschule trainiert. Das bedeutet: präzise, hochschulspezifische Antworten — nicht irgendwas aus dem Internet.
+        </p>
+        <div style="margin-top:24px;display:flex;flex-wrap:wrap;gap:8px;">
+          <span style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:9999px;padding:5px 13px;font-size:12px;font-weight:600;color:rgba(255,255,255,0.8);">Modulhandbücher</span>
+          <span style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:9999px;padding:5px 13px;font-size:12px;font-weight:600;color:rgba(255,255,255,0.8);">Prüfungsordnungen</span>
+          <span style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:9999px;padding:5px 13px;font-size:12px;font-weight:600;color:rgba(255,255,255,0.8);">Studienführer</span>
+          <span style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:9999px;padding:5px 13px;font-size:12px;font-weight:600;color:rgba(255,255,255,0.8);">Vorlesungsverzeichnisse</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP RIGHT: Real-time notifications -->
+    <div class="card-lift reveal reveal-delay-1" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:24px;padding:32px;position:relative;overflow:hidden;">
+      <div style="position:absolute;width:180px;height:180px;border-radius:50%;top:-60px;right:-40px;opacity:0.15;filter:blur(40px);background:radial-gradient(circle,#F59E0B 0%,transparent 70%);"></div>
+      <div style="font-size:28px;margin-bottom:14px;">🔔</div>
+      <h3 style="font-size:20px;font-weight:700;letter-spacing:-0.02em;color:#111;margin-bottom:10px;">Nie wieder eine Frist verpassen</h3>
+      <p style="font-size:14px;color:#6B6B6B;line-height:1.65;margin-bottom:18px;">UniBuddy überwacht <strong>deine</strong> Anmeldefristen, Prüfungstermine und wichtigen Deadlines — und schickt dir eine Benachrichtigung bevor es zu spät ist. Keine manuelle Suche mehr.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:center;gap:10px;background:#FEF3C7;border-radius:10px;padding:10px 12px;">
+          <span style="font-size:16px;">⏰</span>
+          <span style="font-size:13px;font-weight:600;color:#92400E;">Klausuranmeldung endet in 2 Tagen</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:#D1FAE5;border-radius:10px;padding:10px 12px;">
+          <span style="font-size:16px;">✅</span>
+          <span style="font-size:13px;font-weight:600;color:#065F46;">Semesterbeitrag fristgerecht bezahlt</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM RIGHT: Better than others -->
+    <div class="card-lift reveal reveal-delay-2" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:24px;padding:32px;position:relative;overflow:hidden;">
+      <div style="position:absolute;width:180px;height:180px;border-radius:50%;bottom:-50px;right:-30px;opacity:0.15;filter:blur(40px);background:radial-gradient(circle,#6366F1 0%,transparent 70%);"></div>
+      <div style="font-size:28px;margin-bottom:14px;">⚡</div>
+      <h3 style="font-size:20px;font-weight:700;letter-spacing:-0.02em;color:#111;margin-bottom:10px;">Warum wir besser sind</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <span style="width:20px;height:20px;border-radius:50%;background:#D1FAE5;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:1px;">✓</span>
+          <span style="font-size:14px;color:#444;line-height:1.5;"><strong>Hochschulspezifisch</strong> — nicht generisch. Jede Antwort basiert auf deiner Uni.</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <span style="width:20px;height:20px;border-radius:50%;background:#D1FAE5;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:1px;">✓</span>
+          <span style="font-size:14px;color:#444;line-height:1.5;"><strong>Echtzeit-Daten</strong> — Fristen und Termine werden täglich aktualisiert.</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <span style="width:20px;height:20px;border-radius:50%;background:#D1FAE5;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:1px;">✓</span>
+          <span style="font-size:14px;color:#444;line-height:1.5;"><strong>Mehrsprachig</strong> — für internationale Studierende von Anfang an gedacht.</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <span style="width:20px;height:20px;border-radius:50%;background:#D1FAE5;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:1px;">✓</span>
+          <span style="font-size:14px;color:#444;line-height:1.5;"><strong>Kein Suchen mehr</strong> — eine Frage, eine klare Antwort, sofort.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom full-width: comparison strip -->
+  <div class="reveal" style="background:#F3F2EF;border:1px solid #E7E7E4;border-radius:20px;padding:28px 32px;">
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#999;margin-bottom:20px;">UniBuddy vs. herkömmliche Suche</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-radius:14px;overflow:hidden;border:1px solid #E7E7E4;">
+      <!-- Header -->
+      <div style="background:#fff;padding:12px 16px;border-right:1px solid #E7E7E4;font-size:12px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:0.06em;border-bottom:1px solid #E7E7E4;">Funktion</div>
+      <div style="background:#fff;padding:12px 16px;border-right:1px solid #E7E7E4;font-size:12px;font-weight:700;color:#111;border-bottom:1px solid #E7E7E4;text-align:center;">UniBuddy</div>
+      <div style="background:#fff;padding:12px 16px;border-right:1px solid #E7E7E4;font-size:12px;font-weight:700;color:#6B6B6B;border-bottom:1px solid #E7E7E4;text-align:center;">Uni-Website</div>
+      <div style="background:#fff;padding:12px 16px;font-size:12px;font-weight:700;color:#6B6B6B;border-bottom:1px solid #E7E7E4;text-align:center;">Google</div>
+      <!-- Row 1 -->
+      <div style="background:#fff;padding:11px 16px;border-right:1px solid #E7E7E4;font-size:13px;color:#444;border-bottom:1px solid #E7E7E4;">Hochschulspezifische Antworten</div>
+      <div style="background:#fff;padding:11px 16px;border-right:1px solid #E7E7E4;text-align:center;border-bottom:1px solid #E7E7E4;font-size:16px;">✅</div>
+      <div style="background:#fff;padding:11px 16px;border-right:1px solid #E7E7E4;text-align:center;border-bottom:1px solid #E7E7E4;font-size:16px;">⚠️</div>
+      <div style="background:#fff;padding:11px 16px;text-align:center;border-bottom:1px solid #E7E7E4;font-size:16px;">❌</div>
+      <!-- Row 2 -->
+      <div style="background:#F9F9F7;padding:11px 16px;border-right:1px solid #E7E7E4;font-size:13px;color:#444;border-bottom:1px solid #E7E7E4;">Automatische Fristen-Alerts</div>
+      <div style="background:#F9F9F7;padding:11px 16px;border-right:1px solid #E7E7E4;text-align:center;border-bottom:1px solid #E7E7E4;font-size:16px;">✅</div>
+      <div style="background:#F9F9F7;padding:11px 16px;border-right:1px solid #E7E7E4;text-align:center;border-bottom:1px solid #E7E7E4;font-size:16px;">❌</div>
+      <div style="background:#F9F9F7;padding:11px 16px;text-align:center;border-bottom:1px solid #E7E7E4;font-size:16px;">❌</div>
+      <!-- Row 3 -->
+      <div style="background:#fff;padding:11px 16px;border-right:1px solid #E7E7E4;font-size:13px;color:#444;border-bottom:1px solid #E7E7E4;">Antwort in unter 5 Sekunden</div>
+      <div style="background:#fff;padding:11px 16px;border-right:1px solid #E7E7E4;text-align:center;border-bottom:1px solid #E7E7E4;font-size:16px;">✅</div>
+      <div style="background:#fff;padding:11px 16px;border-right:1px solid #E7E7E4;text-align:center;border-bottom:1px solid #E7E7E4;font-size:16px;">❌</div>
+      <div style="background:#fff;padding:11px 16px;text-align:center;border-bottom:1px solid #E7E7E4;font-size:16px;">⚠️</div>
+      <!-- Row 4 -->
+      <div style="background:#F9F9F7;padding:11px 16px;border-right:1px solid #E7E7E4;font-size:13px;color:#444;">Mehrsprachige Unterstützung</div>
+      <div style="background:#F9F9F7;padding:11px 16px;border-right:1px solid #E7E7E4;text-align:center;font-size:16px;">✅</div>
+      <div style="background:#F9F9F7;padding:11px 16px;border-right:1px solid #E7E7E4;text-align:center;font-size:16px;">⚠️</div>
+      <div style="background:#F9F9F7;padding:11px 16px;text-align:center;font-size:16px;">⚠️</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ KI-CHAT ══════════ -->
+<section id="chat" style="margin-bottom:160px;">
+
+  <!-- Full-width dark container -->
+  <div style="background:#0F0E1A;position:relative;overflow:hidden;padding:80px 0 64px;">
+
+    <!-- BG orbs -->
+    <div style="position:absolute;width:500px;height:500px;border-radius:50%;top:-140px;left:-100px;opacity:0.18;filter:blur(100px);background:radial-gradient(circle,#4F46E5 0%,transparent 70%);pointer-events:none;"></div>
+    <div style="position:absolute;width:400px;height:400px;border-radius:50%;bottom:-100px;right:-80px;opacity:0.14;filter:blur(90px);background:radial-gradient(circle,#7C3AED 0%,transparent 70%);pointer-events:none;"></div>
+    <div style="position:absolute;width:300px;height:300px;border-radius:50%;top:40%;left:50%;opacity:0.08;filter:blur(80px);background:radial-gradient(circle,#FDE68A 0%,transparent 70%);pointer-events:none;"></div>
+
+    <!-- Subtle dot grid -->
+    <div style="position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,0.06) 1px,transparent 1px);background-size:28px 28px;pointer-events:none;"></div>
+
+    <div style="max-width:1200px;margin:0 auto;padding:0 32px;position:relative;z-index:2;">
+
+      <!-- Section label -->
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:56px;">
+        <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(99,102,241,0.2);border:1px solid rgba(99,102,241,0.35);border-radius:9999px;padding:4px 14px;font-size:12px;font-weight:600;letter-spacing:0.06em;color:#A5B4FC;text-transform:uppercase;">KI-Chat</span>
+        <div style="height:1px;flex:1;background:rgba(255,255,255,0.08);"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:56px;align-items:center;">
+
+        <!-- LEFT: Lumi hero + info -->
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:32px;">
+
+          <!-- Big Lumi display -->
+          <div style="position:relative;display:flex;align-items:center;justify-content:center;width:100%;">
+            <!-- Glow ring behind Lumi -->
+            <div style="position:absolute;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,0.3) 0%,transparent 70%);filter:blur(20px);"></div>
+            <div style="position:absolute;width:160px;height:160px;border-radius:50%;border:1px solid rgba(99,102,241,0.2);"></div>
+            <div style="position:absolute;width:210px;height:210px;border-radius:50%;border:1px dashed rgba(99,102,241,0.1);animation:spinSlow 20s linear infinite;"></div>
+
+            <!-- The big Lumi SVG -->
+            <div id="lumiAvatar" style="width:130px;height:130px;cursor:pointer;position:relative;z-index:2;" onclick="lumiWave()" title="Klick mich!">
+              <svg viewBox="0 0 130 130" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;filter:drop-shadow(0 8px 32px rgba(99,102,241,0.4));">
+                <!-- Antenna stem -->
+                <line x1="65" y1="6" x2="65" y2="22" stroke="#818CF8" stroke-width="3.5" stroke-linecap="round"/>
+                <!-- Lightbulb -->
+                <ellipse cx="65" cy="5" rx="7" ry="8" fill="#FDE68A" stroke="#F59E0B" stroke-width="1.8"/>
+                <ellipse cx="65" cy="5" rx="4" ry="5" fill="#FEF3C7" opacity="0.6"/>
+                <line x1="61" y1="10" x2="69" y2="10" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round"/>
+                <!-- Head/Body -->
+                <rect x="18" y="22" width="94" height="78" rx="26" fill="#1E1B4B" stroke="#4F46E5" stroke-width="2"/>
+                <!-- Inner face panel -->
+                <rect x="26" y="30" width="78" height="62" rx="18" fill="#312E81" opacity="0.6"/>
+                <!-- Eyes — screen style -->
+                <rect id="lumiEyeL" x="30" y="44" width="26" height="20" rx="8" fill="#4F46E5"/>
+                <rect id="lumiEyeR" x="74" y="44" width="26" height="20" rx="8" fill="#4F46E5"/>
+                <!-- Eye glow -->
+                <rect x="30" y="44" width="26" height="20" rx="8" fill="url(#eyeGlow)" opacity="0.5"/>
+                <rect x="74" y="44" width="26" height="20" rx="8" fill="url(#eyeGlow)" opacity="0.5"/>
+                <!-- Eye shine -->
+                <circle cx="37" cy="50" r="4" fill="white" opacity="0.8"/>
+                <circle cx="81" cy="50" r="4" fill="white" opacity="0.8"/>
+                <circle cx="40" cy="48" r="1.5" fill="white" opacity="0.5"/>
+                <circle cx="84" cy="48" r="1.5" fill="white" opacity="0.5"/>
+                <!-- Smile -->
+                <path d="M40 74 Q65 88 90 74" stroke="#818CF8" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                <!-- Ear ports -->
+                <rect x="6" y="52" width="12" height="20" rx="6" fill="#312E81" stroke="#4F46E5" stroke-width="1.5"/>
+                <rect x="112" y="52" width="12" height="20" rx="6" fill="#312E81" stroke="#4F46E5" stroke-width="1.5"/>
+                <!-- Ear dots -->
+                <circle cx="12" cy="62" r="3" fill="#4F46E5"/>
+                <circle cx="118" cy="62" r="3" fill="#4F46E5"/>
+                <!-- Cheek blush -->
+                <ellipse cx="34" cy="72" rx="8" ry="5" fill="#FCA5A5" opacity="0.25"/>
+                <ellipse cx="96" cy="72" rx="8" ry="5" fill="#FCA5A5" opacity="0.25"/>
+                <!-- Feet -->
+                <rect x="34" y="98" width="22" height="14" rx="7" fill="#312E81" stroke="#4F46E5" stroke-width="1.5"/>
+                <rect x="74" y="98" width="22" height="14" rx="7" fill="#312E81" stroke="#4F46E5" stroke-width="1.5"/>
+                <defs>
+                  <linearGradient id="eyeGlow" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#818CF8"/>
+                    <stop offset="100%" stop-color="#4F46E5" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Name + badge -->
+          <div style="text-align:center;width:100%;">
+            <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px;">
+              <span style="font-size:28px;font-weight:700;letter-spacing:-0.03em;color:#fff;">Lumi</span>
+              <span style="background:rgba(99,102,241,0.25);border:1px solid rgba(99,102,241,0.4);border-radius:9999px;padding:3px 12px;font-size:11px;font-weight:700;color:#A5B4FC;letter-spacing:0.04em;">DEIN LERN-BEGLEITER</span>
+            </div>
+            <p style="font-size:14px;color:rgba(255,255,255,0.5);line-height:1.6;max-width:300px;margin:0 auto;">
+              Von <em>Luminare</em> — erleuchtet jede Uni-Frage. Fristen, Räume, Kurse: Lumi hat die Antwort. 💡
+            </p>
+          </div>
+
+          <!-- Stats row -->
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;">
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px 10px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;color:#fff;letter-spacing:-0.03em;">&lt;2s</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px;">Antwortzeit</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px 10px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;color:#fff;letter-spacing:-0.03em;">24/7</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px;">Verfügbar</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px 10px;text-align:center;">
+              <div style="font-size:18px;font-weight:700;color:#fff;letter-spacing:-0.03em;">∞</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px;">Fragen</div>
+            </div>
+          </div>
+
+          <!-- Sample questions -->
+          <div style="width:100%;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:rgba(255,255,255,0.3);margin-bottom:10px;">Probier Lumi aus</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <span onclick="fillChatInput('Wo finde ich Raum 25.12?')" style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 14px;cursor:pointer;font-size:13px;color:rgba(255,255,255,0.7);transition:all 0.15s;" onmouseover="this.style.background='rgba(99,102,241,0.15)';this.style.borderColor='rgba(99,102,241,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.05)';this.style.borderColor='rgba(255,255,255,0.08)'">📍 Wo finde ich Raum 25.12?</span>
+              <span onclick="fillChatInput('Wann beginnt das Sommersemester?')" style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 14px;cursor:pointer;font-size:13px;color:rgba(255,255,255,0.7);transition:all 0.15s;" onmouseover="this.style.background='rgba(99,102,241,0.15)';this.style.borderColor='rgba(99,102,241,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.05)';this.style.borderColor='rgba(255,255,255,0.08)'">📆 Wann beginnt das Semester?</span>
+              <span onclick="fillChatInput('Wie melde ich mich für einen Kurs an?')" style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 14px;cursor:pointer;font-size:13px;color:rgba(255,255,255,0.7);transition:all 0.15s;" onmouseover="this.style.background='rgba(99,102,241,0.15)';this.style.borderColor='rgba(99,102,241,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.05)';this.style.borderColor='rgba(255,255,255,0.08)'">📝 Kursanmeldung — wie geht das?</span>
+              <span onclick="fillChatInput('Welche Dokumente brauche ich für die Einschreibung?')" style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 14px;cursor:pointer;font-size:13px;color:rgba(255,255,255,0.7);transition:all 0.15s;" onmouseover="this.style.background='rgba(99,102,241,0.15)';this.style.borderColor='rgba(99,102,241,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.05)';this.style.borderColor='rgba(255,255,255,0.08)'">📄 Welche Dokumente für die Einschreibung?</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Glassmorphic chat window -->
+        <div style="background:rgba(255,255,255,0.04);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.08);">
+
+          <!-- Header -->
+          <div style="padding:18px 22px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;gap:14px;background:rgba(255,255,255,0.03);">
+            <!-- Mini Lumi -->
+            <div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#312E81,#1E1B4B);border:1.5px solid rgba(99,102,241,0.5);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 12px rgba(99,102,241,0.3);">
+              <svg viewBox="0 0 34 34" fill="none" style="width:28px;height:28px;">
+                <line x1="17" y1="1" x2="17" y2="6" stroke="#818CF8" stroke-width="1.8" stroke-linecap="round"/>
+                <ellipse cx="17" cy="1" rx="3" ry="3.5" fill="#FDE68A" stroke="#F59E0B" stroke-width="0.8"/>
+                <rect x="3" y="6" width="28" height="22" rx="9" fill="#1E1B4B" stroke="#4F46E5" stroke-width="1"/>
+                <rect x="8" y="12" width="7" height="6" rx="2.5" fill="#4F46E5"/>
+                <rect x="19" y="12" width="7" height="6" rx="2.5" fill="#4F46E5"/>
+                <circle cx="10.5" cy="14.5" r="1.5" fill="white" opacity="0.8"/>
+                <circle cx="21.5" cy="14.5" r="1.5" fill="white" opacity="0.8"/>
+                <path d="M10 22 Q17 27 24 22" stroke="#818CF8" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+              </svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:15px;font-weight:700;color:#fff;letter-spacing:-0.01em;">Lumi 💡</div>
+              <div style="font-size:12px;color:rgba(255,255,255,0.45);display:flex;align-items:center;gap:5px;">
+                <span id="chatStatusDot" style="width:6px;height:6px;border-radius:50%;background:#34D399;display:inline-block;box-shadow:0 0 6px #34D399;"></span>
+                <span id="chatStatusText">Online – bereit zu helfen</span>
+              </div>
+            </div>
+            <!-- Window buttons -->
+            <div style="display:flex;gap:7px;margin-right:6px;">
+              <div style="width:11px;height:11px;border-radius:50%;background:#FF5F57;"></div>
+              <div style="width:11px;height:11px;border-radius:50%;background:#FEBC2E;"></div>
+              <div style="width:11px;height:11px;border-radius:50%;background:#28C840;"></div>
+            </div>
+            <button onclick="clearChat()" style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);cursor:pointer;font-size:11px;color:rgba(255,255,255,0.5);font-family:inherit;padding:4px 12px;border-radius:9999px;transition:all 0.15s;" onmouseover="this.style.background='rgba(255,255,255,0.12)';this.style.color='rgba(255,255,255,0.8)'" onmouseout="this.style.background='rgba(255,255,255,0.07)';this.style.color='rgba(255,255,255,0.5)'">✕ Leeren</button>
+          </div>
+
+          <!-- Messages area -->
+          <div class="chat-messages" id="chatMessages" style="padding:24px 20px;background:transparent;flex:1;min-height:280px;">
+            <div class="bot-msg slide-in" style="display:flex;gap:10px;align-items:flex-end;">
+              <div style="width:34px;height:34px;flex-shrink:0;background:linear-gradient(135deg,#312E81,#1E1B4B);border-radius:50%;border:1.5px solid rgba(99,102,241,0.4);display:flex;align-items:center;justify-content:center;">
+                <svg viewBox="0 0 34 34" fill="none" style="width:26px;height:26px;">
+                  <line x1="17" y1="1" x2="17" y2="6" stroke="#818CF8" stroke-width="1.8" stroke-linecap="round"/>
+                  <ellipse cx="17" cy="1" rx="3" ry="3.5" fill="#FDE68A" stroke="#F59E0B" stroke-width="0.8"/>
+                  <rect x="3" y="6" width="28" height="22" rx="9" fill="#1E1B4B" stroke="#4F46E5" stroke-width="1"/>
+                  <rect x="8" y="12" width="7" height="6" rx="2.5" fill="#4F46E5"/>
+                  <rect x="19" y="12" width="7" height="6" rx="2.5" fill="#4F46E5"/>
+                  <circle cx="10.5" cy="14.5" r="1.5" fill="white" opacity="0.8"/>
+                  <circle cx="21.5" cy="14.5" r="1.5" fill="white" opacity="0.8"/>
+                  <path d="M10 22 Q17 27 24 22" stroke="#818CF8" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+                </svg>
+              </div>
+              <div>
+                <div style="font-size:10px;font-weight:700;color:#818CF8;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px;">Lumi 💡</div>
+                <div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:14px 14px 14px 3px;padding:12px 16px;font-size:14px;color:rgba(255,255,255,0.9);line-height:1.55;">
+                  Hey! Ich bin <strong style="color:#fff;">Lumi</strong> 💡 — dein Lern-Begleiter bei UniBuddy.<br>Frag mich alles rund ums Studium! 😊
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick chips -->
+          <div style="padding:10px 16px 4px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid rgba(255,255,255,0.06);" id="quickChips">
+            <span onclick="fillChatInput('Klausuranmeldung Frist?')" style="padding:5px 12px;border-radius:9999px;font-size:12px;font-weight:500;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.6);cursor:pointer;transition:all 0.15s;" onmouseover="this.style.background='rgba(99,102,241,0.2)';this.style.borderColor='rgba(99,102,241,0.4)';this.style.color='#A5B4FC'" onmouseout="this.style.background='rgba(255,255,255,0.05)';this.style.borderColor='rgba(255,255,255,0.1)';this.style.color='rgba(255,255,255,0.6)'">Klausuranmeldung?</span>
+            <span onclick="fillChatInput('Wo ist die Mensa?')" style="padding:5px 12px;border-radius:9999px;font-size:12px;font-weight:500;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.6);cursor:pointer;transition:all 0.15s;" onmouseover="this.style.background='rgba(99,102,241,0.2)';this.style.borderColor='rgba(99,102,241,0.4)';this.style.color='#A5B4FC'" onmouseout="this.style.background='rgba(255,255,255,0.05)';this.style.borderColor='rgba(255,255,255,0.1)';this.style.color='rgba(255,255,255,0.6)'">Wo ist die Mensa?</span>
+            <span onclick="fillChatInput('Semesterstart Datum?')" style="padding:5px 12px;border-radius:9999px;font-size:12px;font-weight:500;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.6);cursor:pointer;transition:all 0.15s;" onmouseover="this.style.background='rgba(99,102,241,0.2)';this.style.borderColor='rgba(99,102,241,0.4)';this.style.color='#A5B4FC'" onmouseout="this.style.background='rgba(255,255,255,0.05)';this.style.borderColor='rgba(255,255,255,0.1)';this.style.color='rgba(255,255,255,0.6)'">Semesterstart?</span>
+          </div>
+
+          <!-- Input row -->
+          <div style="padding:12px 16px 18px;display:flex;gap:10px;align-items:center;">
+            <input type="text" id="chatInput" placeholder="Frag Lumi etwas…" onkeydown="if(event.key==='Enter')sendChat()" style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:9999px;padding:11px 18px;font-size:14px;font-family:inherit;outline:none;color:#fff;flex:1;transition:border-color 0.15s;" onfocus="this.style.borderColor='rgba(99,102,241,0.5)'" onblur="this.style.borderColor='rgba(255,255,255,0.12)'">
+            <button onclick="sendChat()" style="background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;border:none;border-radius:9999px;padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:opacity 0.15s;box-shadow:0 4px 16px rgba(79,70,229,0.4);" onmouseover="this.style.opacity='0.88'" onmouseout="this.style.opacity='1'">Senden ✦</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ UPDATES ══════════ -->
+<section id="updates" style="max-width:1200px;margin:0 auto;padding:0 32px;" class="section-gap">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:48px;">
+    <span class="pill">Updates</span>
+    <div style="height:1px;flex:1;background:#E7E7E4;"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:center;">
+    <div>
+      <h2 class="reveal reveal-delay-1" style="font-size:clamp(32px,4vw,48px);font-weight:700;letter-spacing:-0.03em;line-height:1.1;color:#111;margin-bottom:20px;">Keine Frist<br>mehr verpassen</h2>
+      <p style="font-size:16px;color:#6B6B6B;line-height:1.65;margin-bottom:32px;">UniBuddy sendet personalisierte Alerts — abgestimmt auf deinen Studiengang.</p>
+      <div style="display:flex;gap:32px;">
+        <div><div style="font-size:28px;font-weight:700;letter-spacing:-0.04em;color:#111;">94%</div><div style="font-size:13px;color:#6B6B6B;">weniger verpasste Fristen</div></div>
+        <div><div style="font-size:28px;font-weight:700;letter-spacing:-0.04em;color:#111;">3 min</div><div style="font-size:13px;color:#6B6B6B;">Setup-Zeit</div></div>
+      </div>
+      <div style="margin-top:28px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn-primary" style="padding:10px 22px;font-size:13px;" onclick="addNotification()">+ Neue Benachrichtigung</button>
+        <button class="btn-outline" style="padding:10px 22px;font-size:13px;" onclick="markAllRead()">Alle als gelesen</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px;" id="notifList">
+      <div class="card-lift notif-card notif-new" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;">
+        <div style="font-size:22px;margin-top:2px;">🔔</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:700;color:#111;margin-bottom:3px;">Klausuranmeldung geöffnet</div>
+          <div style="font-size:13px;color:#6B6B6B;">Die Anmeldung ist jetzt über HIS möglich.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span style="background:#EEF2FF;color:#4338CA;border-radius:9999px;padding:3px 11px;font-size:11px;font-weight:700;">Neu</span>
+          <button onclick="dismissNotif(this)" style="background:none;border:none;cursor:pointer;font-size:16px;color:#ccc;line-height:1;" title="Schließen">✕</button>
+        </div>
+      </div>
+      <div class="card-lift notif-card notif-warn" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;">
+        <div style="font-size:22px;margin-top:2px;">⏰</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:700;color:#111;margin-bottom:3px;">Klausuranmeldung endet in 3 Tagen</div>
+          <div style="font-size:13px;color:#6B6B6B;">Vergiss nicht, dich rechtzeitig anzumelden.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span style="background:#FEF3C7;color:#92400E;border-radius:9999px;padding:3px 11px;font-size:11px;font-weight:700;">Frist</span>
+          <button onclick="dismissNotif(this)" style="background:none;border:none;cursor:pointer;font-size:16px;color:#ccc;line-height:1;" title="Schließen">✕</button>
+        </div>
+      </div>
+      <div class="card-lift notif-card notif-info" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;">
+        <div style="font-size:22px;margin-top:2px;">🎓</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:700;color:#111;margin-bottom:3px;">Neue Veranstaltung verfügbar</div>
+          <div style="font-size:13px;color:#6B6B6B;">Infoveranstaltung für Informatik-Erstsemester am 10.06.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span style="background:#D1FAE5;color:#065F46;border-radius:9999px;padding:3px 11px;font-size:11px;font-weight:700;">Event</span>
+          <button onclick="dismissNotif(this)" style="background:none;border:none;cursor:pointer;font-size:16px;color:#ccc;line-height:1;" title="Schließen">✕</button>
+        </div>
+      </div>
+      <div class="card-lift notif-card notif-soft" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;">
+        <div style="font-size:22px;margin-top:2px;">🍽️</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:700;color:#111;margin-bottom:3px;">Mensa-Angebot heute</div>
+          <div style="font-size:13px;color:#6B6B6B;">Pasta, Salat und vegetarisches Curry verfügbar.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+          <span style="background:#F3F2EF;color:#6B6B6B;border-radius:9999px;padding:3px 11px;font-size:11px;font-weight:700;">Info</span>
+          <button onclick="dismissNotif(this)" style="background:none;border:none;cursor:pointer;font-size:16px;color:#ccc;line-height:1;" title="Schließen">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ COMMUNITY ══════════ -->
+<section id="community" style="max-width:1200px;margin:0 auto;padding:0 32px;" class="section-gap">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:48px;">
+    <span class="pill">Community</span>
+    <div style="height:1px;flex:1;background:#E7E7E4;"></div>
+  </div>
+  <div style="text-align:center;max-width:600px;margin:0 auto 56px;">
+    <h2 class="reveal reveal-delay-1" style="font-size:clamp(32px,4vw,48px);font-weight:700;letter-spacing:-0.03em;line-height:1.1;color:#111;margin-bottom:16px;">Finde deine Gruppe</h2>
+    <p style="font-size:16px;color:#6B6B6B;line-height:1.65;">Filtere nach Sprache, Studiengang und Interessen — und finde die Menschen, die zu dir passen.</p>
+  </div>
+
+  <div style="background:#F3F2EF;border:1px solid #E7E7E4;border-radius:20px;padding:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-bottom:28px;">
+    <div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#999;margin-bottom:12px;">🌍 Sprache</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="filterSprache">
+        <span class="fchip on" onclick="toggleFilter(this,'filterSprache')">Deutsch</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterSprache')">Englisch</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterSprache')">Arabisch</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterSprache')">Französisch</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterSprache')">Türkisch</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterSprache')">Spanisch</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterSprache')">Persisch</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterSprache')">Chinesisch</span>
+        <span style="display:inline-flex;align-items:center;padding:6px 13px;border-radius:9999px;font-size:12px;font-weight:600;color:#4338CA;background:#EEF2FF;border:1px solid #C7D2FE;">+ 20 weitere</span>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#999;margin-bottom:12px;">🎓 Studiengang</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="filterStudiengang">
+        <span class="fchip on" onclick="toggleFilter(this,'filterStudiengang')">Informatik</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterStudiengang')">BWL</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterStudiengang')">Mathematik</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterStudiengang')">Medizin</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterStudiengang')">Ingenieurwesen</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterStudiengang')">Jura</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterStudiengang')">Psychologie</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterStudiengang')">Maschinenbau</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterStudiengang')">Architektur</span>
+        <span style="display:inline-flex;align-items:center;padding:6px 13px;border-radius:9999px;font-size:12px;font-weight:600;color:#4338CA;background:#EEF2FF;border:1px solid #C7D2FE;">+ 40 weitere</span>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#999;margin-bottom:12px;">🎯 Interessen</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="filterInteressen">
+        <span class="fchip on" onclick="toggleFilter(this,'filterInteressen')">Lernen</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterInteressen')">Fußball</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterInteressen')">Gaming</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterInteressen')">Austausch</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterInteressen')">Kochen</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterInteressen')">Musik</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterInteressen')">Fotografie</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterInteressen')">Sport</span>
+        <span class="fchip"    onclick="toggleFilter(this,'filterInteressen')">Reisen</span>
+        <span style="display:inline-flex;align-items:center;padding:6px 13px;border-radius:9999px;font-size:12px;font-weight:600;color:#4338CA;background:#EEF2FF;border:1px solid #C7D2FE;">+ 30 weitere</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Groups -->
+  <div style="display:flex;flex-direction:column;gap:16px;" id="groupResults">
+    <div class="card-lift" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:20px;padding:28px 32px;display:flex;gap:24px;align-items:flex-start;position:relative;overflow:hidden;">
+      <div class="orb-violet" style="position:absolute;width:300px;height:300px;border-radius:50%;top:-100px;right:-80px;opacity:0.12;filter:blur(60px);"></div>
+      <div style="width:56px;height:56px;border-radius:14px;background:#EEF2FF;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;">🌐</div>
+      <div style="flex:1;position:relative;z-index:2;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
+          <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#111;">Internationale Informatik Studierende</div>
+          <span style="background:#D1FAE5;color:#065F46;border-radius:9999px;padding:3px 11px;font-size:11px;font-weight:700;">Aktiv</span>
+        </div>
+        <p style="font-size:14px;color:#6B6B6B;line-height:1.6;margin-bottom:16px;max-width:600px;">Eine Gruppe für internationale Studierende im Studiengang Informatik. Lernpartner finden, Fragen stellen, Kontakte knüpfen.</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div style="display:flex;gap:20px;"><span style="font-size:13px;color:#6B6B6B;">👥 120 Mitglieder</span><span style="font-size:13px;color:#6B6B6B;">🌍 Mehrsprachig</span><span style="font-size:13px;color:#6B6B6B;">🎓 Informatik</span></div>
+          <button class="btn-primary" onclick="openModal('joinModal')">Gruppe beitreten →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-lift" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:20px;padding:28px 32px;display:flex;gap:24px;align-items:flex-start;">
+      <div style="width:56px;height:56px;border-radius:14px;background:#F0FDF4;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;">📚</div>
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+          <div style="font-size:18px;font-weight:700;letter-spacing:-0.02em;color:#111;">Informatik Lerngruppe 1. Semester</div>
+        </div>
+        <p style="font-size:14px;color:#6B6B6B;line-height:1.6;margin-bottom:16px;max-width:600px;">Gemeinsam Mathe 1, Programmierung und Grundlagen lernen. Treffen online oder im Café.</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div style="display:flex;gap:20px;"><span style="font-size:13px;color:#6B6B6B;">👥 45 Mitglieder</span><span style="font-size:13px;color:#6B6B6B;">🎓 Informatik</span></div>
+          <button class="btn-primary" onclick="openModal('joinModal')">Gruppe beitreten →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ MEIN STUDIUM ══════════ -->
+<section id="studium" style="max-width:1200px;margin:0 auto;padding:0 32px;" class="section-gap">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:48px;">
+    <span class="pill">Mein Studium</span>
+    <div style="height:1px;flex:1;background:#E7E7E4;"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:7fr 5fr;gap:64px;align-items:center;">
+    <div>
+      <h2 class="reveal reveal-delay-1" style="font-size:clamp(32px,4vw,48px);font-weight:700;letter-spacing:-0.03em;line-height:1.1;color:#111;margin-bottom:20px;">Studienplan immer<br>im Griff</h2>
+      <p style="font-size:16px;color:#6B6B6B;line-height:1.65;margin-bottom:40px;">Fristen, Aufgaben und Prüfungen auf einen Blick — UniBuddy erinnert dich rechtzeitig.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px;">
+        <div class="card-lift" style="background:#fff;border:1px solid #E7E7E4;border-radius:16px;padding:20px;cursor:pointer;" onclick="showToast('📅 Kalender wird geöffnet…')">
+          <div style="font-size:22px;margin-bottom:8px;">📅</div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#999;margin-bottom:4px;">Nächste Frist</div>
+          <div style="font-size:16px;font-weight:700;letter-spacing:-0.02em;color:#111;">15. Juni</div>
+          <div style="font-size:12px;color:#6B6B6B;margin-top:2px;">Klausuranmeldung</div>
+        </div>
+        <div class="card-lift" style="background:#fff;border:1px solid #E7E7E4;border-radius:16px;padding:20px;cursor:pointer;" onclick="toggleTask(this)">
+          <div style="font-size:22px;margin-bottom:8px;">📝</div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#999;margin-bottom:4px;">Aufgaben</div>
+          <div style="font-size:16px;font-weight:700;letter-spacing:-0.02em;color:#111;" id="taskCount">2 offen</div>
+          <div style="font-size:12px;color:#6B6B6B;margin-top:2px;">Diese Woche</div>
+        </div>
+        <div class="card-lift" style="background:#fff;border:1px solid #E7E7E4;border-radius:16px;padding:20px;cursor:pointer;" onclick="showToast('🎓 Prüfungsdetails werden geladen…')">
+          <div style="font-size:22px;margin-bottom:8px;">🎓</div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#999;margin-bottom:4px;">Prüfung</div>
+          <div style="font-size:16px;font-weight:700;letter-spacing:-0.02em;color:#111;">20. Juli</div>
+          <div style="font-size:12px;color:#6B6B6B;margin-top:2px;">Info Grundlagen</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-primary" style="padding:10px 22px;font-size:13px;" onclick="showToast('📅 Neuer Termin wird hinzugefügt…')">+ Termin hinzufügen</button>
+        <button class="btn-outline" style="padding:10px 22px;font-size:13px;" onclick="showToast('📤 Kalender wird exportiert…')">Exportieren</button>
+      </div>
+    </div>
+
+    <!-- Progress panel -->
+    <div style="background:#F3F2EF;border:1px solid #E7E7E4;border-radius:20px;padding:24px;position:relative;overflow:hidden;min-height:280px;">
+      <div class="orb-blue" style="position:absolute;width:200px;height:200px;border-radius:50%;bottom:-60px;right:-40px;opacity:0.25;filter:blur(50px);"></div>
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#999;margin-bottom:20px;">Semester-Fortschritt</div>
+      <div style="display:flex;flex-direction:column;gap:16px;" id="progressBars">
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <span style="font-size:13px;font-weight:600;color:#111;">Mathematik 1</span>
+            <span style="font-size:12px;color:#6B6B6B;">72%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="background:#4F46E5;" data-w="72%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <span style="font-size:13px;font-weight:600;color:#111;">Informatik Grundlagen</span>
+            <span style="font-size:12px;color:#6B6B6B;">58%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="background:#6366F1;" data-w="58%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <span style="font-size:13px;font-weight:600;color:#111;">Programmierung</span>
+            <span style="font-size:12px;color:#6B6B6B;">85%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="background:#818CF8;" data-w="85%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <span style="font-size:13px;font-weight:600;color:#111;">Lineare Algebra</span>
+            <span style="font-size:12px;color:#6B6B6B;">40%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="background:#A5B4FC;" data-w="40%"></div></div>
+        </div>
+      </div>
+      <button class="btn-outline" style="width:100%;margin-top:20px;font-size:13px;" onclick="showToast('📊 Detaillierter Bericht wird erstellt…')">Bericht anzeigen</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ PROFIL ══════════ -->
+<section id="profil" style="max-width:1200px;margin:0 auto;padding:0 32px;" class="section-gap">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:48px;">
+    <span class="pill">Profil</span>
+    <div style="height:1px;flex:1;background:#E7E7E4;"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start;">
+    <div>
+      <h2 class="reveal reveal-delay-1" style="font-size:clamp(32px,4vw,48px);font-weight:700;letter-spacing:-0.03em;line-height:1.1;color:#111;margin-bottom:20px;">UniBuddy lernt<br>dich kennen</h2>
+      <p style="font-size:16px;color:#6B6B6B;line-height:1.65;">Je mehr UniBuddy über dein Studium weiß, desto besser werden die Antworten, Alerts und Empfehlungen.</p>
+    </div>
+    <div class="card-lift" style="background:#FCFCFB;border:1px solid #E7E7E4;border-radius:20px;padding:28px;">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid #E7E7E4;">
+        <div style="width:48px;height:48px;border-radius:50%;background:#EEF2FF;display:flex;align-items:center;justify-content:center;font-size:22px;">🧑‍🎓</div>
+        <div>
+          <input type="text" id="profileName" value="Omar Al-Rashid" style="border-radius:8px;padding:6px 10px;font-size:15px;font-weight:700;background:transparent;border:1px solid transparent;width:180px;" onfocus="this.style.background='#F3F2EF';this.style.borderColor='#E7E7E4';" onblur="this.style.background='transparent';this.style.borderColor='transparent';">
+          <div style="font-size:13px;color:#6B6B6B;padding-left:11px;">omar@example.com</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-bottom:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid #E7E7E4;">
+          <span style="font-size:13px;font-weight:600;color:#6B6B6B;">Studiengang</span>
+          <select id="profileStudiengang" style="width:auto;padding:6px 10px;font-size:14px;border-radius:8px;">
+            <option>Informatik</option><option>BWL</option><option>Mathematik</option><option>Medizin</option><option>Ingenieurwesen</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid #E7E7E4;">
+          <span style="font-size:13px;font-weight:600;color:#6B6B6B;">Semester</span>
+          <select id="profileSemester" style="width:auto;padding:6px 10px;font-size:14px;border-radius:8px;">
+            <option>1. Semester</option><option>2. Semester</option><option>3. Semester</option><option>4. Semester</option><option>5. Semester</option><option>6. Semester</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid #E7E7E4;">
+          <span style="font-size:13px;font-weight:600;color:#6B6B6B;">Sprache</span>
+          <select id="profileSprache" style="width:auto;padding:6px 10px;font-size:14px;border-radius:8px;">
+            <option>Deutsch</option><option>Englisch</option><option>Arabisch</option><option>Französisch</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;font-weight:600;color:#6B6B6B;">Benachrichtigungen</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="notifToggleLabel" style="font-size:13px;color:#6B6B6B;">Aktiviert</span>
+            <div id="notifToggle" onclick="toggleNotif()" style="width:44px;height:24px;border-radius:9999px;background:#111;cursor:pointer;position:relative;transition:background 0.2s;">
+              <div id="notifThumb" style="position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:right 0.2s;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="btn-primary" style="width:100%;padding:12px;" onclick="saveProfile()">Einstellungen speichern</button>
+      <p style="font-size:12px;color:#999;text-align:center;margin-top:10px;line-height:1.5;">Diese Informationen helfen UniBuddy, dir passende Inhalte zu zeigen.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ CTA ══════════ -->
+<section style="max-width:1200px;margin:0 auto;padding:0 32px;" class="section-gap">
+  <div style="background:#111;border-radius:28px;padding:72px 48px;text-align:center;position:relative;overflow:hidden;">
+    <div class="orb-violet orb-float-a" style="position:absolute;width:400px;height:400px;border-radius:50%;top:-120px;left:-80px;opacity:0.2;filter:blur(80px);"></div>
+    <div class="orb-sky orb-float-b"    style="position:absolute;width:350px;height:350px;border-radius:50%;bottom:-100px;right:-60px;opacity:0.18;filter:blur(70px);"></div>
+    <div style="position:relative;z-index:2;">
+      <span style="display:inline-block;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:9999px;padding:4px 14px;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.7);margin-bottom:24px;">Für alle Studierende – kostenlos</span>
+      <h2 style="font-size:clamp(36px,5vw,60px);font-weight:700;letter-spacing:-0.04em;line-height:1.05;color:#fff;margin-bottom:20px;">Dein Studium beginnt hier.</h2>
+      <p style="font-size:17px;color:rgba(255,255,255,0.6);line-height:1.6;max-width:480px;margin:0 auto 36px;">UniBuddy hilft dir vom ersten Tag an — egal ob Erstsemester oder internationaler Student.</p>
+      <div style="display:flex;justify-content:center;gap:14px;flex-wrap:wrap;">
+        <button style="background:#fff;color:#111;border:none;border-radius:9999px;padding:14px 34px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;transition:opacity 0.15s;" onclick="scrollToSection('chat');showToast('✅ Willkommen bei UniBuddy!')">Kostenlos starten</button>
+        <button style="background:transparent;color:rgba(255,255,255,0.8);border:1px solid rgba(255,255,255,0.25);border-radius:9999px;padding:14px 34px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity 0.15s;" onclick="scrollToSection('chat')">Demo ansehen</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ KURZBESCHREIBUNG ══════════ -->
+<section style="max-width:1200px;margin:0 auto;padding:0 32px;margin-bottom:120px;">
+  <div style="background:#F3F2EF;border:1px solid #E7E7E4;border-radius:20px;padding:32px 36px;">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#999;margin-bottom:12px;">📖 Kurzbeschreibung</div>
+    <p style="font-size:15px;color:#6B6B6B;line-height:1.75;max-width:800px;">UniBuddy ist ein digitaler Uni-Assistent für Studierende. Die Web App kombiniert KI-Chatbot, Uni-News, Benachrichtigungen, Kalender, Studienorganisation und Community-Funktionen. Besonders Erstsemester und internationale Studierende profitieren davon, weil sie schneller Informationen finden, wichtige Fristen nicht verpassen und leichter Anschluss an andere Studierende bekommen.</p>
+  </div>
+</section>
+</main>
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer style="border-top:1px solid #E7E7E4;padding:40px 0;">
+  <div style="max-width:1200px;margin:0 auto;padding:0 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div style="display:flex;align-items:center;gap:9px;">
+        <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#4F46E5,#7C3AED);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(79,70,229,0.3);">
+          <svg viewBox="0 0 24 24" fill="none" style="width:15px;height:15px;">
+            <path d="M12 3L22 8L12 13L2 8L12 3Z" fill="white" opacity="0.95"/>
+            <path d="M7 10.5V15.5C7 15.5 9 17.5 12 17.5C15 17.5 17 15.5 17 15.5V10.5" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.8"/>
+            <line x1="22" y1="8" x2="22" y2="14" stroke="white" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+            <circle cx="22" cy="14.5" r="1.5" fill="white" opacity="0.7"/>
+          </svg>
+        </div>
+        <span style="font-size:15px;font-weight:700;letter-spacing:-0.03em;color:#111;">UniBuddy</span>
+      </div>
+      <span style="font-size:13px;color:#bbb;">|</span>
+      <span style="font-size:13px;color:#999;">© 2025 · Für Studierende in Deutschland.</span>
+    </div>
+    <div style="display:flex;gap:24px;">
+      <a href="#" onclick="showToast('📄 Datenschutz wird geöffnet…');return false;" style="font-size:13px;color:#6B6B6B;text-decoration:none;">Datenschutz</a>
+      <a href="#" onclick="showToast('📄 Impressum wird geöffnet…');return false;" style="font-size:13px;color:#6B6B6B;text-decoration:none;">Impressum</a>
+      <a href="#" onclick="showToast('✉️ Kontaktformular wird geöffnet…');return false;" style="font-size:13px;color:#6B6B6B;text-decoration:none;">Kontakt</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ── TOAST ── */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ── NAV ── */
+function setNavActive(el) {
+  document.querySelectorAll('.nav-pill').forEach(l => l.classList.remove('active'));
+  el.classList.add('active');
+}
+function scrollToSection(id) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ── MODAL ── */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+function confirmJoin() {
+  closeModal('joinModal');
+  showToast('✅ Du bist der Gruppe beigetreten!');
+}
+
+/* ── HERO TABS ── */
+function switchHeroTab(el, targetId) {
+  document.querySelectorAll('.hero-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['heroChat','heroUpdates','heroCommunity'].forEach(id => {
+    document.getElementById(id).style.display = id === targetId ? 'block' : 'none';
+  });
+}
+
+/* ── HERO CHAT ── */
+const heroResponses = {
+  default: 'Gute Frage! Ich helfe dir gerne weiter. Bitte melde dich beim Studierendensekretariat oder schaue ins Online-Vorlesungsverzeichnis.'
+};
+function sendHeroChat() {
+  const input = document.getElementById('heroInput');
+  const val = input.value.trim();
+  if (!val) return;
+  const container = document.getElementById('heroChatMsgs');
+  const uMsg = document.createElement('div');
+  uMsg.className = 'slide-in';
+  uMsg.style.cssText = 'display:flex;gap:10px;align-items:flex-end;flex-direction:row-reverse;';
+  uMsg.innerHTML = `<div style="width:30px;height:30px;border-radius:50%;background:#F3F2EF;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">🧑</div><div class="bubble-user" style="padding:10px 14px;font-size:13px;">${val}</div>`;
+  container.appendChild(uMsg);
+  input.value = '';
+  setTimeout(() => {
+    const bMsg = document.createElement('div');
+    bMsg.className = 'slide-in';
+    bMsg.style.cssText = 'display:flex;gap:10px;align-items:flex-end;';
+    bMsg.innerHTML = `<div style="width:30px;height:30px;border-radius:50%;background:#EEF2FF;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">🎓</div><div class="bubble-bot" style="padding:10px 14px;font-size:13px;color:#111;">${heroResponses.default}</div>`;
+    container.appendChild(bMsg);
+  }, 800);
+}
+
+/* ── MAIN CHAT ── */
+const chatAnswers = {
+  'klausuranmeldung': 'Die Klausuranmeldung läuft vom <strong>01.06. bis 15.06.</strong> Du kannst dich über <strong>HIS</strong> anmelden. Denk daran — die Frist ist hart! ⏰',
+  'raum': 'Raum 25.12 befindet sich im <strong>2. OG des Hauptgebäudes</strong>, Treppenhaus B. Tipp: Komm 5 Minuten früher — der Fahrstuhl ist oft voll. 🗺️',
+  'semester': 'Das Sommersemester beginnt am <strong>1. April</strong> und endet am <strong>30. September</strong>. Die Vorlesungszeit startet meist in der zweiten Aprilwoche. 📅',
+  'kurs': 'Kursanmeldungen laufen über <strong>HIS-LSF</strong>. Gehe zu Vorlesungsverzeichnis → Deinen Studiengang → Kurs auswählen → Anmelden. Bei Fragen hilft das Prüfungsamt. 📝',
+  'dokument': 'Für die Einschreibung brauchst du: Hochschulzugangsberechtigung, Lichtbildausweis, Passbild, Krankenversicherungsnachweis und den ausgefüllten Immatrikulationsantrag. 📄',
+  'mensa': 'Die Mensa ist im Erdgeschoss des Mensagebäudes (Gebäude 5). Öffnungszeiten: Mo–Fr 11:00–14:30 Uhr. Heute gibt es Pasta, Salat und vegetarisches Curry! 🍽️',
+  'default': 'Gute Frage! 🤔 Dazu kann ich dir leider keine genaue Antwort geben, aber das Studierendensekretariat (Raum 1.05) hilft dir gerne weiter — oder schau ins Intranet unter <strong>stud.uni.de</strong>.'
+};
+let taskCount = 2;
+
+function getAnswer(q) {
+  const lower = q.toLowerCase();
+  if (lower.includes('klausur') || lower.includes('anmeldung')) return chatAnswers.klausuranmeldung;
+  if (lower.includes('raum') || lower.includes('25.12')) return chatAnswers.raum;
+  if (lower.includes('semester') || lower.includes('beginn') || lower.includes('start')) return chatAnswers.semester;
+  if (lower.includes('kurs') || lower.includes('melde')) return chatAnswers.kurs;
+  if (lower.includes('dokument') || lower.includes('einschreib')) return chatAnswers.dokument;
+  if (lower.includes('mensa') || lower.includes('essen')) return chatAnswers.mensa;
+  return chatAnswers.default;
+}
+
+const LUMI_AVATAR = `<div style="width:34px;height:34px;flex-shrink:0;background:linear-gradient(135deg,#312E81,#1E1B4B);border-radius:50%;border:1.5px solid rgba(99,102,241,0.4);display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 34 34" fill="none" style="width:26px;height:26px;"><line x1="17" y1="1" x2="17" y2="6" stroke="#818CF8" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="17" cy="1" rx="3" ry="3.5" fill="#FDE68A" stroke="#F59E0B" stroke-width="0.8"/><rect x="3" y="6" width="28" height="22" rx="9" fill="#1E1B4B" stroke="#4F46E5" stroke-width="1"/><rect x="8" y="12" width="7" height="6" rx="2.5" fill="#4F46E5"/><rect x="19" y="12" width="7" height="6" rx="2.5" fill="#4F46E5"/><circle cx="10.5" cy="14.5" r="1.5" fill="white" opacity="0.8"/><circle cx="21.5" cy="14.5" r="1.5" fill="white" opacity="0.8"/><path d="M10 22 Q17 27 24 22" stroke="#818CF8" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></div>`;
+
+const USER_AVATAR = `<div style="width:34px;height:34px;flex-shrink:0;background:rgba(255,255,255,0.08);border-radius:50%;border:1.5px solid rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:16px;">🧑</div>`;
+
+function addMessage(html, isUser) {
+  const container = document.getElementById('chatMessages');
+  const wrap = document.createElement('div');
+  wrap.className = 'slide-in';
+  wrap.style.cssText = `display:flex;gap:10px;align-items:flex-end;${isUser ? 'flex-direction:row-reverse;' : ''}`;
+  const avatar = isUser ? USER_AVATAR : LUMI_AVATAR;
+  const label = isUser
+    ? `<div style="font-size:10px;font-weight:600;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px;text-align:right;">Du</div>`
+    : `<div style="font-size:10px;font-weight:700;color:#818CF8;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px;">Lumi 💡</div>`;
+  const bubble = isUser
+    ? `<div style="background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;border-radius:14px 14px 3px 14px;padding:11px 15px;font-size:14px;line-height:1.55;">${html}</div>`
+    : `<div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:14px 14px 14px 3px;padding:11px 15px;font-size:14px;color:rgba(255,255,255,0.9);line-height:1.55;">${html}</div>`;
+  wrap.innerHTML = `${avatar}<div>${label}${bubble}</div>`;
+  container.appendChild(wrap);
+  container.scrollTop = container.scrollHeight;
+}
+
+function lumiWave() {
+  const avatar = document.getElementById('lumiAvatar');
+  if (!avatar) return;
+  avatar.style.transform = 'rotate(-15deg) scale(1.15)';
+  setTimeout(() => { avatar.style.transform = 'rotate(10deg) scale(1.1)'; }, 150);
+  setTimeout(() => { avatar.style.transform = 'rotate(-8deg) scale(1.05)'; }, 300);
+  setTimeout(() => { avatar.style.transform = 'rotate(0deg) scale(1)'; }, 450);
+  avatar.style.transition = 'transform 0.15s ease';
+  showToast('💡 Hallo! Ich bin Lumi — ich erleuchte dein Studium!');
+}
+
+function showTyping() {
+  const container = document.getElementById('chatMessages');
+  const typing = document.createElement('div');
+  typing.id = 'typingIndicator';
+  typing.className = 'slide-in';
+  typing.style.cssText = 'display:flex;gap:10px;align-items:flex-end;';
+  typing.innerHTML = `${LUMI_AVATAR}<div><div style="font-size:10px;font-weight:700;color:#818CF8;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:5px;">Lumi 💡</div><div style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);border-radius:14px 14px 14px 3px;padding:12px 16px;"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div></div>`;
+  container.appendChild(typing);
+  container.scrollTop = container.scrollHeight;
+}
+function hideTyping() { document.getElementById('typingIndicator')?.remove(); }
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const val = input.value.trim();
+  if (!val) return;
+  addMessage(val, true);
+  input.value = '';
+  const statusDot = document.getElementById('chatStatusDot');
+  const statusText = document.getElementById('chatStatusText');
+  statusDot.style.background = '#F59E0B';
+  statusText.textContent = 'Tippt…';
+  showTyping();
+  setTimeout(() => {
+    hideTyping();
+    addMessage(getAnswer(val), false);
+    statusDot.style.background = '#10B981';
+    statusText.textContent = 'Online – bereit zu helfen';
+  }, 1200);
+}
+
+function fillChatInput(text) {
+  const input = document.getElementById('chatInput');
+  input.value = text;
+  input.focus();
+  document.getElementById('chat')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function clearChat() {
+  const c = document.getElementById('chatMessages');
+  c.innerHTML = '';
+  addMessage('Chat geleert! Ich bin Lumi — was möchtest du wissen? 💡', false);
+}
+
+/* ── NOTIFICATIONS ── */
+function dismissNotif(btn) {
+  const card = btn.closest('.notif-card');
+  card.classList.add('dismissed');
+  setTimeout(() => { card.style.display = 'none'; }, 320);
+  showToast('Benachrichtigung entfernt');
+}
+
+let notifCounter = 5;
+const newNotifs = [
+  { emoji:'📢', title:'Bibliothek heute länger geöffnet', text:'Bis 22:00 Uhr geöffnet wegen Prüfungsphase.', badge:'Info', badgeStyle:'background:#F3F2EF;color:#6B6B6B;', border:'#E7E7E4' },
+  { emoji:'🏆', title:'Hackathon Anmeldung offen', text:'Jetzt zum Uni-Hackathon am 20.06. anmelden!', badge:'Event', badgeStyle:'background:#D1FAE5;color:#065F46;', border:'#10B981' },
+  { emoji:'📬', title:'Neue Nachricht vom Prüfungsamt', text:'Deine Anfrage wurde bearbeitet.', badge:'Neu', badgeStyle:'background:#EEF2FF;color:#4338CA;', border:'#6366F1' },
+];
+function addNotification() {
+  const n = newNotifs[notifCounter % newNotifs.length];
+  notifCounter++;
+  const list = document.getElementById('notifList');
+  const card = document.createElement('div');
+  card.className = `card-lift notif-card slide-in`;
+  card.style.cssText = `background:#FCFCFB;border:1px solid #E7E7E4;border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;border-left:3px solid ${n.border};`;
+  card.innerHTML = `<div style="font-size:22px;margin-top:2px;">${n.emoji}</div><div style="flex:1;"><div style="font-size:14px;font-weight:700;color:#111;margin-bottom:3px;">${n.title}</div><div style="font-size:13px;color:#6B6B6B;">${n.text}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;"><span style="${n.badgeStyle}border-radius:9999px;padding:3px 11px;font-size:11px;font-weight:700;">${n.badge}</span><button onclick="dismissNotif(this)" style="background:none;border:none;cursor:pointer;font-size:16px;color:#ccc;line-height:1;">✕</button></div>`;
+  list.prepend(card);
+  showToast('🔔 Neue Benachrichtigung hinzugefügt');
+}
+function markAllRead() {
+  document.querySelectorAll('.notif-card:not(.dismissed)').forEach(c => {
+    c.classList.add('dismissed');
+    setTimeout(() => { c.style.display = 'none'; }, 320);
+  });
+  showToast('✅ Alle als gelesen markiert');
+}
+
+/* ── FILTER CHIPS ── */
+function toggleFilter(el, groupId) {
+  el.classList.toggle('on');
+  const active = [...document.querySelectorAll(`#${groupId} .fchip.on`)].map(c => c.textContent);
+  showToast(`Filter: ${active.length ? active.join(', ') : 'Alle'}`);
+}
+
+/* ── TASK TOGGLE ── */
+function toggleTask(card) {
+  taskCount = taskCount > 0 ? taskCount - 1 : 2;
+  const el = document.getElementById('taskCount');
+  el.textContent = taskCount === 0 ? '✅ Alle erledigt' : `${taskCount} offen`;
+  showToast(taskCount === 0 ? '🎉 Alle Aufgaben erledigt!' : `📝 ${taskCount} Aufgabe(n) offen`);
+}
+
+/* ── NOTIF TOGGLE ── */
+let notifOn = true;
+function toggleNotif() {
+  notifOn = !notifOn;
+  const toggle = document.getElementById('notifToggle');
+  const thumb  = document.getElementById('notifThumb');
+  const label  = document.getElementById('notifToggleLabel');
+  toggle.style.background = notifOn ? '#111' : '#E7E7E4';
+  thumb.style.right = notifOn ? '3px' : '';
+  thumb.style.left  = notifOn ? '' : '3px';
+  label.textContent = notifOn ? 'Aktiviert' : 'Deaktiviert';
+  label.style.color = notifOn ? '#6B6B6B' : '#999';
+  showToast(notifOn ? '🔔 Benachrichtigungen aktiviert' : '🔕 Benachrichtigungen deaktiviert');
+}
+
+/* ── SAVE PROFILE ── */
+function saveProfile() {
+  const name = document.getElementById('profileName').value;
+  const sg   = document.getElementById('profileStudiengang').value;
+  const sem  = document.getElementById('profileSemester').value;
+  openModal('saveModal');
+  document.querySelector('#saveModal p').textContent = `${name} · ${sg} · ${sem} — alles gespeichert!`;
+}
+
+/* ══════════════════════════════════
+   HERO BACKGROUND ANIMATION
+══════════════════════════════════ */
+(function() {
+  const canvas = document.getElementById('heroCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    const bg = document.getElementById('heroBg');
+    canvas.width  = bg.offsetWidth;
+    canvas.height = bg.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  /* Floating dots */
+  const dots = [];
+  const COUNT = 55;
+  function makeDot() {
+    return {
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 2 + 0.5,
+      vx: (Math.random() - 0.5) * 0.28,
+      vy: (Math.random() - 0.5) * 0.28,
+      alpha: Math.random() * 0.35 + 0.08,
+      color: ['#818CF8','#A78BFA','#38BDF8','#6366F1','#34D399'][Math.floor(Math.random()*5)]
+    };
+  }
+  for (let i = 0; i < COUNT; i++) dots.push(makeDot());
+
+  /* Connection lines */
+  const MAX_DIST = 130;
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    /* draw lines */
+    for (let i = 0; i < dots.length; i++) {
+      for (let j = i + 1; j < dots.length; j++) {
+        const dx = dots[i].x - dots[j].x;
+        const dy = dots[i].y - dots[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < MAX_DIST) {
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(99,102,241,${0.07 * (1 - dist/MAX_DIST)})`;
+          ctx.lineWidth = 0.7;
+          ctx.moveTo(dots[i].x, dots[i].y);
+          ctx.lineTo(dots[j].x, dots[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    /* draw dots */
+    dots.forEach(d => {
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = d.color + Math.round(d.alpha * 255).toString(16).padStart(2,'0');
+      ctx.fill();
+
+      d.x += d.vx;
+      d.y += d.vy;
+      if (d.x < -10) d.x = canvas.width + 10;
+      if (d.x > canvas.width + 10) d.x = -10;
+      if (d.y < -10) d.y = canvas.height + 10;
+      if (d.y > canvas.height + 10) d.y = -10;
+    });
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  /* Orb parallax on mouse move */
+  const orbs = [
+    { el: document.getElementById('meshOrb1'), sx: 0.018, sy: 0.012 },
+    { el: document.getElementById('meshOrb2'), sx:-0.014, sy: 0.016 },
+    { el: document.getElementById('meshOrb3'), sx: 0.010, sy:-0.018 },
+    { el: document.getElementById('meshOrb4'), sx:-0.012, sy:-0.010 },
+  ];
+
+  let mx = 0, my = 0, cx = 0, cy = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+  function moveOrbs() {
+    cx += (mx - cx) * 0.06;
+    cy += (my - cy) * 0.06;
+    const bg = document.getElementById('heroBg');
+    if (!bg) return;
+    const bw = bg.offsetWidth / 2;
+    const bh = bg.offsetHeight / 2;
+    orbs.forEach(o => {
+      if (!o.el) return;
+      const tx = (cx - bw) * o.sx;
+      const ty = (cy - bh) * o.sy;
+      o.el.style.transform = `translate(${tx}px,${ty}px)`;
+    });
+    requestAnimationFrame(moveOrbs);
+  }
+  moveOrbs();
+
+  /* Animate orb scale with sin wave */
+  let t = 0;
+  function pulseOrbs() {
+    t += 0.008;
+    if (document.getElementById('meshOrb1'))
+      document.getElementById('meshOrb1').style.opacity = (0.20 + Math.sin(t) * 0.06).toFixed(3);
+    if (document.getElementById('meshOrb2'))
+      document.getElementById('meshOrb2').style.opacity = (0.16 + Math.sin(t + 1.5) * 0.05).toFixed(3);
+    if (document.getElementById('meshOrb3'))
+      document.getElementById('meshOrb3').style.opacity = (0.13 + Math.sin(t + 3) * 0.04).toFixed(3);
+    if (document.getElementById('meshOrb4'))
+      document.getElementById('meshOrb4').style.opacity = (0.12 + Math.sin(t + 4.5) * 0.04).toFixed(3);
+    requestAnimationFrame(pulseOrbs);
+  }
+  pulseOrbs();
+})();
+const sections = ['warum','chat','updates','community','studium','profil'];
+const spyObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      document.querySelectorAll('.nav-pill').forEach(l => {
+        const href = l.getAttribute('href').replace('#','');
+        l.classList.toggle('active', href === id);
+      });
+    }
+  });
+}, { threshold: 0.35 });
+sections.forEach(id => { const el = document.getElementById(id); if(el) spyObserver.observe(el); });
+
+/* ── SCROLL REVEAL ── */
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.reveal, .stagger-card, .pill-reveal').forEach(el => {
+  revealObserver.observe(el);
+});
+
+/* ── PROGRESS BAR ANIMATE ON SCROLL ── */
+const progressObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.querySelectorAll('.progress-fill[data-w]').forEach(bar => {
+        bar.style.setProperty('--target-w', bar.getAttribute('data-w'));
+        bar.style.width = '0';
+        setTimeout(() => { bar.style.width = bar.getAttribute('data-w'); }, 100);
+      });
+      progressObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.4 });
+const progressPanel = document.getElementById('progressBars');
+if (progressPanel) progressObserver.observe(progressPanel.closest('div'));
+
+/* ── COUNTER ANIMATION ── */
+function animateCounter(el, target, suffix) {
+  let start = 0;
+  const duration = 1200;
+  const step = timestamp => {
+    if (!start) start = timestamp;
+    const progress = Math.min((timestamp - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = Math.floor(eased * target);
+    el.textContent = (suffix === 'k+' ? current + 'k+' : suffix === '★' ? current + '.9★' : current + '%');
+    if (progress < 1) requestAnimationFrame(step);
+    else el.textContent = target + suffix;
+  };
+  requestAnimationFrame(step);
+}
+
+const statsObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const stats = entry.target.querySelectorAll('[data-count]');
+      stats.forEach(el => {
+        const val  = parseInt(el.getAttribute('data-count'));
+        const suf  = el.getAttribute('data-suffix') || '';
+        el.classList.add('counting');
+        animateCounter(el, val, suf);
+      });
+      statsObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.5 });
+const heroStats = document.querySelector('.hero-stats');
+if (heroStats) statsObserver.observe(heroStats);
+</script>
+</body>
+</html>
